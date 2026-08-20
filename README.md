@@ -1,166 +1,185 @@
 # 🎬 AI Clipping Agent
 
-**Upload Video → AI Analysis → Best Moments → 9:16 Clips → Download**
-
-एक शानदार AI-powered Streamlit app जो long-form videos से automatically viral short-form clips निकालता है!
+एक powerful Streamlit app जो automatically video से best moments को AI से ढूंढता है और 9:16 clips बनाता है!
 
 ## ✨ Features
 
-- 📱 **Video Upload**: MP4, MOV, MKV, WEBM formats support करता है
-- 🎧 **Whisper AI**: Advanced speech recognition के साथ transcription
-- 🧠 **GPT-4 Analysis**: AI automatically best viral moments ढूंढता है
-- ✂️ **Automatic Clips**: 9:16 vertical format में clips बनाता है (TikTok/Reels ready)
-- ⬇️ **Download**: सभी clips को directly download करो
-- 🛡️ **Approval Mode**: Manual approval के साथ - कोई auto-publish नहीं!
+✅ **Video Upload** - MP4, MOV, MKV, WebM support
+✅ **AI Speech Recognition** - Faster Whisper से automatic transcription
+✅ **Smart Clip Selection** - GPT-4 से viral moments identify करता है
+✅ **9:16 Format** - Instagram Reels, TikTok, YouTube Shorts के लिए perfect
+✅ **Customizable Settings** - Clip duration और count adjust कर सकते हो
+✅ **One-Click Download** - सभी clips आसानी से download करो
 
 ## 🚀 Quick Start
 
-### Prerequisites
-
-- Python 3.8+
-- FFmpeg installed
-- OpenAI API key
-
-### Installation
+### Step 1: Install Dependencies
 
 ```bash
-# Clone the repository
-git clone https://github.com/kidsm9346-stack/ai-clipping-agent.git
-cd ai-clipping-agent
-
-# Install Python dependencies
 pip install -r requirements.txt
+```
 
-# Install system packages (Ubuntu/Debian)
-sudo apt-get install ffmpeg
+### Step 2: Install FFmpeg
 
-# macOS (using Homebrew)
+**Mac:**
+```bash
 brew install ffmpeg
+```
 
-# Windows (using Chocolatey)
+**Ubuntu/Debian:**
+```bash
+sudo apt-get install ffmpeg
+```
+
+**Windows:**
+```bash
 choco install ffmpeg
 ```
 
-### Run Locally
+### Step 3: Run the App
 
 ```bash
 streamlit run app.py
 ```
 
-फिर अपने browser में `http://localhost:8501` खोलें।
+App browser में खुल जाएगा: `http://localhost:8501`
 
 ## 📋 How to Use
 
-1. **Video Upload करो**: 📱 button से अपना video चुनो
-2. **OpenAI API Key दो**: 🔐 अपनी key paste करो
-3. **🚀 AI CLIP BANAO दबाओ**: AI automatically:
-   - Video को transcribe करेगा
-   - Best moments ढूंढेगा
-   - 9:16 clips बनाएगा
-4. **Download करो**: सभी clips को download करने का option
+1. 📱 **Video Upload करो** - अपना video file select करो
+2. 🔐 **API Key डालो** - OpenAI API key paste करो
+3. ⚙️ **Settings Adjust करो** (Optional):
+   - Maximum clips (1-5)
+   - Clip duration (10-60 seconds)
+4. 🚀 **"AI CLIP BANAO" दबाओ** - Processing start होगी
+5. ⬇️ **Clips Download करो** - तैयार videos download करो
+
+## 🔑 API Keys कहां से लें?
+
+### OpenAI API Key
+1. [platform.openai.com](https://platform.openai.com) पर जाओ
+2. Login करो (या signup करो)
+3. **API Keys** section में जाओ
+4. **Create new secret key** दबाओ
+5. Key copy करो और app में paste करो
+
+## 📊 How It Works
+
+```
+Video Upload
+    ↓
+Whisper Transcription (Speech → Text)
+    ↓
+GPT-4 Analysis (Best Moments Find करो)
+    ↓
+FFmpeg Processing (9:16 Format में convert करो)
+    ↓
+Download Ready Clips
+```
 
 ## ⚙️ Configuration
 
-### Whisper Model
-- Current: `small` (CPU optimized)
-- Options: `tiny`, `base`, `small`, `medium`, `large`
+### Default Settings:
+- **Max Clips:** 3
+- **Clip Duration:** 30 seconds
+- **Video Format:** 1080x1920 (9:16)
+- **Video Codec:** H.264
+- **Audio Codec:** AAC 128k
 
-### OpenAI Model
-- Current: `gpt-4o-mini` (cost-effective)
-- Options: `gpt-4`, `gpt-4o`, `gpt-3.5-turbo`
+## 🛡️ Security
 
-### Video Settings
-- Output Format: MP4 (H.264)
-- Resolution: 1080x1920 (9:16 aspect ratio)
-- Codec: libx264 (veryfast preset)
-- Audio: AAC 128kbps
+✅ API keys are NOT stored anywhere
+✅ Videos are processed locally
+✅ Temporary files are auto-deleted
+✅ Manual approval before posting (Approval Mode)
 
-## 🔧 Project Structure
+## 📦 Project Structure
 
 ```
 ai-clipping-agent/
 ├── app.py              # Main Streamlit application
 ├── requirements.txt    # Python dependencies
-├── packages.txt        # System packages (FFmpeg)
-├── .gitignore         # Git ignore rules
+├── packages.txt        # System dependencies
 └── README.md          # This file
 ```
 
-## 📊 How It Works
+## 🔧 Troubleshooting
 
-```
-┌─────────────────────────┐
-│   Video Upload          │
-└────────────┬────────────┘
-             │
-             ▼
-┌──────────────────────────────────────────┐
-│   Whisper Transcribe   │ (Speech to Text)
-└────────────┬───────────────────────────────┘
-             │
-             ▼
-┌───────────────────────────────────────────────┐
-│   GPT-4 Analysis        │ (Find Best Moments)
-└────────────┬────────────────────────────────────┘
-             │
-             ▼
-┌────────────────────────────────────────────────┐
-│   FFmpeg Processing    │ (Create 9:16 Clips)
-└────────────┬─────────────────────────────────────┘
-             │
-             ▼
-┌────────────────────────────────────────────────┐
-│   Download Ready!                              │
-└──────────────────────────────────────────────┘
-```
-
-## 💰 Cost Estimation
-
-- **Whisper API**: ~$0.02 per 60 minutes of audio
-- **GPT-4o-mini**: ~$0.15 per 1M input tokens
-- **Average video** (10 min): ~$0.10-$0.30 total
-
-## 🚀 Deploy to Streamlit Cloud
-
-1. Push to GitHub
-2. Go to [streamlit.io/cloud](https://streamlit.io/cloud)
-3. Click "New app"
-4. Select this repository
-5. Set secrets:
-   ```
-   OPENAI_API_KEY=your_key_here
-   ```
-
-## 🐛 Troubleshooting
-
-### FFmpeg not found
+### FFmpeg नहीं मिल रहा?
 ```bash
-# Make sure FFmpeg is installed
+# Check if FFmpeg is installed
 ffmpeg -version
+
+# If not, install it
+# Mac: brew install ffmpeg
+# Ubuntu: sudo apt-get install ffmpeg
+# Windows: choco install ffmpeg
 ```
 
-### Whisper transcription fails
-- Check audio quality
-- Ensure sufficient system RAM (2GB+)
-- Try smaller audio files first
+### API Key Error?
+- Verify कि आपका API key सही है
+- Check करो कि आपके पास sufficient credits हैं
+- OpenAI console में जाकर key को regenerate करो
 
-### OpenAI API errors
-- Verify API key is correct
-- Check account has credits
-- Monitor rate limits
+### Video Upload नहीं हो रहा?
+- File size check करो (बहुत बड़ा न हो)
+- Format check करो (MP4, MOV, MKV, WebM)
+- Browser refresh करो
+
+### Transcription Fail?
+- Video में कोई speech होनी चाहिए
+- Audio quality अच्छी होनी चाहिए
+- Try करो छोटा video
+
+## 💡 Tips for Better Clips
+
+✅ Clear audio वाला video use करो
+✅ Engaging content का selection करो
+✅ Catchy hooks वाले moments चुनो
+✅ Vertical format के लिए optimized करो
+✅ Proper lighting और framing रखो
+
+## 📈 Production Deployment
+
+### Streamlit Cloud पर Deploy करो:
+
+1. GitHub पर repository push करो
+2. [streamlit.io](https://streamlit.io) पर जाओ
+3. **New app** दबाओ
+4. अपना repo select करो
+5. **app.py** select करो
+6. **Advanced settings** में environment variables add करो
+
+## 🤝 Contributing
+
+Improvements या bug fixes के लिए:
+1. Fork करो
+2. Feature branch बनाओ
+3. Changes commit करो
+4. Pull request करो
 
 ## 📝 License
 
-MIT License - feel free to use in your projects!
+MIT License - freely use और modify कर सकते हो
 
-## 👨‍💻 Contributing
+## 🆘 Support
 
-Issues और pull requests welcome! 🎉
-
-## 💬 Support
-
-कोई सवाल? Issues tab में open करो या discussions में comment दो!
+Issues या questions के लिए GitHub issues open करो।
 
 ---
 
-**Made with ❤️ for content creators**
+## 🎯 Roadmap
+
+- [ ] Auto-posting to TikTok/Instagram
+- [ ] Batch processing (multiple videos)
+- [ ] Custom watermarks
+- [ ] Music integration
+- [ ] Multi-language support
+- [ ] Advanced filtering options
+- [ ] Analytics dashboard
+
+---
+
+**Made with ❤️ by AI Clipping Agent Team**
+
+*Powered by Faster Whisper + GPT-4 + FFmpeg*

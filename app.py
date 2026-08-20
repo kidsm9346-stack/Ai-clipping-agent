@@ -2,6 +2,7 @@ import json
 import subprocess
 import tempfile
 from pathlib import Path
+import os
 
 import streamlit as st
 from faster_whisper import WhisperModel
@@ -15,7 +16,8 @@ from openai import OpenAI
 st.set_page_config(
     page_title="AI Clipping Agent",
     page_icon="🎬",
-    layout="centered"
+    layout="centered",
+    initial_sidebar_state="collapsed"
 )
 
 st.title("🎬 AI Clipping Agent")
@@ -25,11 +27,37 @@ st.caption(
 
 
 # =========================
+# SIDEBAR - SETTINGS
+# =========================
+
+with st.sidebar:
+    st.header("⚙️ Settings")
+    
+    max_clips = st.slider(
+        "Maximum clips to create:",
+        min_value=1,
+        max_value=5,
+        value=3
+    )
+    
+    clip_duration = st.slider(
+        "Clip duration (seconds):",
+        min_value=10,
+        max_value=60,
+        value=30
+    )
+    
+    st.divider()
+    st.info("💡 Tip: Shorter videos = faster processing")
+
+
+# =========================
 # WHISPER MODEL
 # =========================
 
 @st.cache_resource
 def load_whisper():
+    """Load Whisper model for speech-to-text"""
     return WhisperModel(
         "small",
         device="cpu",
@@ -53,7 +81,8 @@ video = st.file_uploader(
 
 api_key = st.text_input(
     "🔐 OpenAI API Key",
-    type="password"
+    type="password",
+    placeholder="sk-..."
 )
 
 
@@ -64,7 +93,7 @@ api_key = st.text_input(
 if video and st.button("🚀 AI CLIP BANAO", use_container_width=True):
 
     if not api_key:
-        st.error("पहले OpenAI API Key डालो।")
+        st.error("❌ पहले OpenAI API Key डालो।")
         st.stop()
 
     with tempfile.TemporaryDirectory() as temp_dir:
@@ -105,6 +134,8 @@ if video and st.button("🚀 AI CLIP BANAO", use_container_width=True):
 
         video_duration = transcript_segments[-1]["end"]
 
+        st.info(f"✅ Video Duration: {video_duration:.1f} seconds")
+
         # =========================
         # AI CLIP SELECTION
         # =========================
@@ -115,7 +146,7 @@ if video and st.button("🚀 AI CLIP BANAO", use_container_width=True):
                 prompt = f"""
 You are an expert short-form video editor.
 
-Analyze this transcript and select up to 3
+Analyze this transcript and select up to {max_clips}
 strong moments for TikTok, YouTube Shorts
 and Instagram Reels.
 
@@ -129,7 +160,7 @@ Prioritize:
 - Useful information
 - Story payoff
 
-Each clip must be between 10 and 60 seconds,
+Each clip must be between {clip_duration-5} and {clip_duration+20} seconds,
 and start/end must fall within the transcript's
 time range (0 to {video_duration:.1f} seconds).
 
@@ -180,6 +211,10 @@ Transcript:
         # CREATE CLIPS
         # =========================
         made_any = False
+        clips_data = []
+
+        progress_bar = st.progress(0)
+        progress_text = st.empty()
 
         for index, clip in enumerate(clips, start=1):
             try:
@@ -203,76 +238,99 @@ Transcript:
             output_video = temp_dir / f"AI_clip_{index}.mp4"
 
             # Scale to COVER 1080x1920, then center-crop.
-            # (Fixes a bug in the original filter: scaling only by width
-            # left the frame shorter than 1920px for typical 16:9 source
-            # video, so the crop step would fail.)
             video_filter = (
                 "scale=1080:1920:force_original_aspect_ratio=increase,"
                 "crop=1080:1920"
             )
 
-            with st.spinner(f"✂️ Clip {index} बना रहा है..."):
-                try:
-                    subprocess.run(
-                        [
-                            "ffmpeg",
-                            "-y",
-                            "-ss", str(start),
-                            "-i", str(source_video),
-                            "-t", str(end - start),
-                            "-vf", video_filter,
-                            "-c:v", "libx264",
-                            "-preset", "veryfast",
-                            "-crf", "22",
-                            "-c:a", "aac",
-                            "-b:a", "128k",
-                            str(output_video)
-                        ],
-                        check=True,
-                        stdout=subprocess.PIPE,
-                        stderr=subprocess.PIPE
-                    )
-                except subprocess.CalledProcessError as e:
-                    st.error(
-                        f"❌ Clip {index} बनाने में ffmpeg error: "
-                        f"{e.stderr.decode(errors='ignore')[:300]}"
-                    )
-                    continue
-                except FileNotFoundError:
-                    st.error(
-                        "❌ ffmpeg नहीं मिला। इसे install करो "
-                        "(देखो requirements/packages नीचे)."
-                    )
-                    st.stop()
+            progress_text.text(f"✂️ Clip {index}/{len(clips)} बना रहा है...")
+
+            try:
+                subprocess.run(
+                    [
+                        "ffmpeg",
+                        "-y",
+                        "-ss", str(start),
+                        "-i", str(source_video),
+                        "-t", str(end - start),
+                        "-vf", video_filter,
+                        "-c:v", "libx264",
+                        "-preset", "veryfast",
+                        "-crf", "22",
+                        "-c:a", "aac",
+                        "-b:a", "128k",
+                        str(output_video)
+                    ],
+                    check=True,
+                    stdout=subprocess.PIPE,
+                    stderr=subprocess.PIPE
+                )
+            except subprocess.CalledProcessError as e:
+                st.error(
+                    f"❌ Clip {index} बनाने में ffmpeg error: "
+                    f"{e.stderr.decode(errors='ignore')[:300]}"
+                )
+                continue
+            except FileNotFoundError:
+                st.error(
+                    "❌ ffmpeg नहीं मिला। इसे install करो "
+                    "(देखो README में)."
+                )
+                st.stop()
 
             if not output_video.exists():
                 continue
 
             made_any = True
+            clips_data.append({
+                "index": index,
+                "path": output_video,
+                "hook": clip.get("hook", ""),
+                "title": clip.get("title", ""),
+                "hashtags": clip.get("hashtags", [])
+            })
 
-            # =========================
-            # RESULT
-            # =========================
-            st.divider()
-            st.subheader(f"🎬 Clip {index}")
-            st.video(str(output_video))
-            st.write("**🔥 Hook:**", clip.get("hook", ""))
-            st.write("**🎯 Title:**", clip.get("title", ""))
+            progress_bar.progress((index) / len(clips))
 
-            hashtags = " ".join(clip.get("hashtags", []))
-            st.write("**# Hashtags:**", hashtags)
-
-            st.download_button(
-                "⬇️ DOWNLOAD CLIP",
-                data=output_video.read_bytes(),
-                file_name=f"AI_clip_{index}.mp4",
-                mime="video/mp4",
-                key=f"download_{index}",
-                use_container_width=True
-            )
+        progress_text.empty()
+        progress_bar.empty()
 
         if not made_any:
             st.error("❌ कोई clip successfully नहीं बन पाया।")
+        else:
+            # =========================
+            # DISPLAY RESULTS
+            # =========================
+            st.divider()
+            st.subheader(f"✅ {len(clips_data)} Clips Ready!")
+
+            for clip_info in clips_data:
+                st.divider()
+                st.subheader(f"🎬 Clip {clip_info['index']}")
+                
+                col1, col2 = st.columns([2, 1])
+                
+                with col1:
+                    st.video(str(clip_info['path']))
+                
+                with col2:
+                    st.write("**🔥 Hook:**")
+                    st.caption(clip_info['hook'])
+                    st.write("**🎯 Title:**")
+                    st.caption(clip_info['title'])
+
+                hashtags = " ".join(clip_info['hashtags'])
+                st.write("**# Hashtags:**")
+                st.code(hashtags, language="text")
+
+                st.download_button(
+                    "⬇️ DOWNLOAD CLIP",
+                    data=clip_info['path'].read_bytes(),
+                    file_name=f"AI_clip_{clip_info['index']}.mp4",
+                    mime="video/mp4",
+                    key=f"download_{clip_info['index']}",
+                    use_container_width=True
+                )
 
 
 # =========================
@@ -284,5 +342,15 @@ st.info(
     "🛡️ Approval Mode: "
     "Agent video बनाता है लेकिन "
     "अपने-आप TikTok, Instagram या "
-    "YouTube पर publish नहीं करता।"
+    "YouTube पर publish नहीं करता। "
+    "\n\n👤 **Manual Review Required Before Posting**"
 )
+
+st.divider()
+col1, col2, col3 = st.columns(3)
+with col1:
+    st.caption("Made with ❤️")
+with col2:
+    st.caption("Powered by AI")
+with col3:
+    st.caption("v1.0")
